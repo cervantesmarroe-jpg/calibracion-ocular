@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Estudio de Percepción Visual</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;600;700;900&family=DM+Mono:wght@300;400;500&display=swap');
+
+/* ── Aviso landscape ───────────────────────────────────────────────── */
+#rotate-warning {
+  display: none;
+  position: fixed; inset: 0; z-index: 99999;
+  background: #000;
+  flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 20px; text-align: center; padding: 32px;
+  font-family: 'Lexend', sans-serif;
+}
+@media (orientation: landscape) and (max-width: 900px) {
+  #rotate-warning { display: flex; }
+}
+.rotate-icon { width: 64px; height: 64px; animation: rotate-hint 2.2s ease-in-out infinite; }
+@keyframes rotate-hint { 0%,100%{transform:rotate(0deg)} 40%,60%{transform:rotate(-90deg)} }
+
+/* ── Variables ─────────────────────────────────────────────────────── */
+:root {
+  --bg:      #000000;
+  --green:   #7DD3A8;
+  --green2:  #4db88a;
+  --blue:    #60A5FA;
+  --blue2:   #3B82F6;
+  --red:     #f87171;
+  --text:    #ffffff;
+  --muted:   rgba(255,255,255,0.35);
+  --dimmed:  rgba(255,255,255,0.15);
+  --surface: rgba(255,255,255,0.04);
+  --border:  rgba(255,255,255,0.10);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  width: 100%; height: 100%; background: var(--bg); color: var(--text);
+  font-family: 'Lexend', sans-serif; overflow: hidden;
+  touch-action: none; user-select: none;
+}
+
+/* ── Pantallas ─────────────────────────────────────────────────────── */
+.screen {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 0 28px;
+  opacity: 0; pointer-events: none;
+  transition: opacity .35s ease;
+}
+.screen.active { opacity: 1; pointer-events: all; }
+
+/* ── Botones ───────────────────────────────────────────────────────── */
+.btn-main {
+  padding: 13px 36px; border-radius: 14px; border: none;
+  font-family: 'Lexend', sans-serif; font-weight: 900;
+  font-size: .95rem; letter-spacing: .04em; cursor: pointer;
+  width: 100%; max-width: 300px; transition: all .25s;
+}
+.btn-main.green {
+  background: linear-gradient(135deg, var(--green), var(--green2));
+  color: #0A2018; box-shadow: 0 0 24px rgba(125,211,168,.4);
+}
+.btn-main.blue {
+  background: linear-gradient(135deg, var(--blue), var(--blue2));
+  color: #0A1628; box-shadow: 0 0 24px rgba(96,165,250,.4);
+}
+.btn-main:disabled {
+  background: rgba(255,255,255,.08); color: rgba(255,255,255,.25);
+  box-shadow: none; cursor: not-allowed;
+}
+.btn-outline {
+  padding: 12px 28px; border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface); color: rgba(255,255,255,.6);
+  font-family: 'Lexend', sans-serif; font-weight: 700;
+  font-size: .88rem; cursor: pointer;
+  width: 100%; max-width: 300px; transition: all .2s;
+}
+.btn-outline.success { border-color: var(--green); color: var(--green); }
+.btn-retry {
+  padding: 12px 32px; border-radius: 12px;
+  border: 2px solid var(--red); background: rgba(248,113,113,.1); color: var(--red);
+  font-family: 'Lexend', sans-serif; font-weight: 800; font-size: .88rem; cursor: pointer;
+}
+
+/* ── Selector de modo ──────────────────────────────────────────────── */
+.mode-cards {
+  display: flex; flex-direction: column; gap: 12px;
+  width: 100%; max-width: 320px;
+}
+.mode-card {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 18px; border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  cursor: pointer; transition: all .2s;
+}
+.mode-card:active { transform: scale(.98); }
+.mode-card.selected-mobile {
+  border-color: var(--green);
+  background: rgba(125,211,168,.07);
+}
+.mode-card.selected-tablet {
+  border-color: var(--blue);
+  background: rgba(96,165,250,.07);
+}
+.mode-icon {
+  font-size: 28px; flex-shrink: 0;
+  width: 48px; height: 48px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 12px; background: rgba(255,255,255,.06);
+}
+.mode-info { flex: 1; }
+.mode-name { font-size: .95rem; font-weight: 700; margin-bottom: 3px; }
+.mode-desc { font-size: .75rem; color: var(--muted); line-height: 1.5; }
+.mode-badge {
+  font-family: 'DM Mono', monospace; font-size: 10px;
+  padding: 2px 8px; border-radius: 20px; font-weight: 500;
+}
+.mode-badge.auto { background: rgba(125,211,168,.15); color: var(--green); }
+.mode-badge.auto-blue { background: rgba(96,165,250,.15); color: var(--blue); }
+
+/* ── Checks ────────────────────────────────────────────────────────── */
+.check-panel {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 20px 24px;
+  display: flex; flex-direction: column; gap: 16px;
+  width: 100%; max-width: 320px;
+}
+.check-row { display: flex; align-items: center; gap: 10px; }
+.check-circle {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.2);
+  display: flex; align-items: center; justify-content: center; transition: all .25s;
+}
+.check-circle.ok-green  { background: rgba(125,211,168,.2); border-color: var(--green); }
+.check-circle.ok-blue   { background: rgba(96,165,250,.2);  border-color: var(--blue); }
+.check-label { font-size: .82rem; color: var(--muted); transition: color .25s; }
+.check-label.ok { color: rgba(255,255,255,.8); }
+
+/* ── Progress / spinner ────────────────────────────────────────────── */
+.progress-track { width: 220px; height: 4px; background: rgba(255,255,255,.08); border-radius: 2px; overflow: hidden; }
+.progress-fill  { height: 100%; border-radius: 2px; transition: width .4s ease; }
+.spinner { width: 44px; height: 44px; border-radius: 50%; border: 4px solid rgba(125,211,168,.25); border-top-color: var(--green); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── JSON / done ───────────────────────────────────────────────────── */
+.json-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 14px;
+  width: 100%; max-width: 320px; max-height: 110px;
+  overflow: hidden; position: relative;
+}
+.json-box pre { font-family: 'DM Mono', monospace; font-size: 9px; color: rgba(255,255,255,.4); line-height: 1.6; white-space: pre-wrap; }
+.json-box::after { content:''; position:absolute; bottom:0; left:0; right:0; height:32px; background:linear-gradient(transparent,#000); }
+
+.success-icon {
+  width: 80px; height: 80px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  animation: pop .45s cubic-bezier(.34,1.56,.64,1) both;
+}
+.success-icon.green { background: radial-gradient(circle at 38% 38%,#a8e8c8,var(--green2)); box-shadow: 0 0 40px rgba(125,211,168,.6); }
+.success-icon.blue  { background: radial-gradient(circle at 38% 38%,#bfdbfe,var(--blue2));  box-shadow: 0 0 40px rgba(96,165,250,.6); }
+
+.error-icon { width:72px;height:72px;border-radius:50%;background:rgba(248,113,113,.15);border:3px solid var(--red);display:flex;align-items:center;justify-content:center; }
+
+/* ── Gate input ────────────────────────────────────────────────────── */
+.gate-input {
+  width:100%;max-width:280px;padding:13px 16px;border-radius:12px;
+  border:1.5px solid var(--border);background:rgba(255,255,255,.06);color:#fff;
+  font-size:1rem;font-family:'Lexend',sans-serif;letter-spacing:.1em;
+  text-align:center;outline:none;transition:border-color .2s;
+}
+.gate-input.err   { border-color:var(--red); }
+.gate-input:focus { border-color:var(--green); }
+
+@keyframes pop  { from{transform:scale(.5);opacity:0} 70%{transform:scale(1.08)} to{transform:scale(1);opacity:1} }
+@keyframes fade { from{opacity:0} to{opacity:1} }
+@keyframes ptpop {
+  0%  { transform:translate(-50%,-50%) scale(.5);  opacity:0 }
+  70% { transform:translate(-50%,-50%) scale(1.08);opacity:1 }
+  100%{ transform:translate(-50%,-50%) scale(1);   opacity:1 }
+}
+</style>
+</head>
+<body>
+
+<!-- ── AVISO LANDSCAPE ───────────────────────────────────────────────── -->
+<div id="rotate-warning">
+  <svg class="rotate-icon" viewBox="0 0 64 64" fill="none">
+    <rect x="12" y="8" width="28" height="44" rx="5" stroke="#7DD3A8" stroke-width="3"/>
+    <circle cx="26" cy="46" r="2.5" fill="#7DD3A8"/>
+    <path d="M46 20 L54 28 L46 36" stroke="#7DD3A8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M54 28 H40" stroke="#7DD3A8" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>
+  <p style="font-size:1.1rem;font-weight:900">Gira el móvil</p>
+  <p style="font-size:.82rem;color:var(--muted);max-width:240px;line-height:1.7">
+    La calibración debe hacerse con el dispositivo en <strong style="color:rgba(255,255,255,.8)">vertical</strong>.<br>
+    Gíralo y la página continuará automáticamente.
+  </p>
+</div>
+
+<!-- ── GATE ──────────────────────────────────────────────────────────── -->
+<div class="screen active" id="s-gate">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center;max-width:300px">
+    <p style="font-size:1.3rem;font-weight:900">Estudio de percepción visual</p>
+    <p style="font-size:.8rem;color:var(--muted);line-height:1.6">Introduce el código de acceso que te han facilitado</p>
+    <input class="gate-input" id="gate-input" type="text" placeholder="CÓDIGO" autocomplete="off" autocapitalize="characters">
+    <p id="gate-err" style="font-size:.75rem;color:var(--red);min-height:18px"></p>
+    <button class="btn-main green" id="gate-btn">Acceder →</button>
+    <p style="font-size:.72rem;color:var(--dimmed);line-height:1.7">La cámara procesa todo localmente.<br>No se almacena ningún vídeo ni imagen.</p>
+  </div>
+</div>
+
+<!-- ── SELECTOR DE MODO ───────────────────────────────────────────────── -->
+<div class="screen" id="s-mode">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:20px;width:100%">
+    <div style="text-align:center">
+      <p style="font-size:1.15rem;font-weight:900">¿Desde qué dispositivo calibras?</p>
+      <p style="font-size:.78rem;color:var(--muted);margin-top:6px" id="mode-auto-hint"></p>
+    </div>
+    <div class="mode-cards">
+      <!-- Móvil -->
+      <div class="mode-card" id="card-mobile" onclick="selectMode('mobile')">
+        <div class="mode-icon">📱</div>
+        <div class="mode-info">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+            <span class="mode-name">Smartphone</span>
+            <span class="mode-badge auto" id="badge-mobile" style="display:none">Detectado</span>
+          </div>
+          <div class="mode-desc">Teléfono móvil · ~25 cm de distancia</div>
+        </div>
+        <svg id="check-mobile" width="20" height="20" viewBox="0 0 20 20" fill="none" style="display:none;flex-shrink:0">
+          <circle cx="10" cy="10" r="9" fill="#7DD3A8" opacity=".2" stroke="#7DD3A8" stroke-width="1.5"/>
+          <polyline points="5,10 8.5,13.5 15,7" stroke="#7DD3A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <!-- Tablet -->
+      <div class="mode-card" id="card-tablet" onclick="selectMode('tablet')">
+        <div class="mode-icon">📟</div>
+        <div class="mode-info">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+            <span class="mode-name">Tablet</span>
+            <span class="mode-badge auto-blue" id="badge-tablet" style="display:none">Detectado</span>
+          </div>
+          <div class="mode-desc">iPad / Android tablet · ~40 cm de distancia</div>
+        </div>
+        <svg id="check-tablet" width="20" height="20" viewBox="0 0 20 20" fill="none" style="display:none;flex-shrink:0">
+          <circle cx="10" cy="10" r="9" fill="#60A5FA" opacity=".2" stroke="#60A5FA" stroke-width="1.5"/>
+          <polyline points="5,10 8.5,13.5 15,7" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+    <button class="btn-main green" id="btn-mode-confirm" disabled onclick="confirmMode()">
+      Confirmar y continuar →
+    </button>
+    <p style="font-size:.72rem;color:var(--dimmed);text-align:center;max-width:260px;line-height:1.6">
+      Si la detección automática es incorrecta, toca la opción correcta.
+    </p>
+  </div>
+</div>
+
+<!-- ── LOADING ────────────────────────────────────────────────────────── -->
+<div class="screen" id="s-loading">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center">
+    <div class="spinner"></div>
+    <p style="font-size:.9rem;font-weight:700">Cargando modelo de IA…</p>
+    <div class="progress-track"><div class="progress-fill green" id="load-bar" style="width:5%"></div></div>
+    <p style="font-size:.75rem;color:var(--muted)" id="load-txt">Iniciando…</p>
+  </div>
+</div>
+
+<!-- ── CHECKING ───────────────────────────────────────────────────────── -->
+<div class="screen" id="s-check">
+  <video id="video" autoplay playsinline muted
+    style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px"></video>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:24px;width:100%">
+    <div style="text-align:center">
+      <p style="font-size:1.15rem;font-weight:900" id="check-title">Calibración de mirada</p>
+      <p style="font-size:.8rem;color:var(--muted);margin-top:6px">9 puntos · ~63 segundos</p>
+      <!-- Chip de modo -->
+      <div id="mode-chip" style="display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:5px 12px;border-radius:20px;font-size:.72rem;font-weight:700;"></div>
+    </div>
+    <div class="check-panel">
+      <div class="check-row">
+        <div class="check-circle" id="chk-model"></div>
+        <span class="check-label" id="chk-model-lbl">Modelo cargado</span>
+      </div>
+      <div class="check-row">
+        <div class="check-circle" id="chk-face"></div>
+        <span class="check-label" id="chk-face-lbl">Rostro detectado</span>
+      </div>
+      <div class="check-row">
+        <div class="check-circle" id="chk-signal"></div>
+        <span class="check-label" id="chk-signal-lbl">Señal ocular activa</span>
+      </div>
+    </div>
+    <p id="check-dist-hint" style="font-size:.78rem;color:var(--muted);text-align:center;max-width:280px;line-height:1.6"></p>
+    <button class="btn-main green" id="btn-start" disabled>Esperando cámara…</button>
+  </div>
+</div>
+
+<!-- ── CALIBRACIÓN ────────────────────────────────────────────────────── -->
+<div class="screen" id="s-calib" style="padding:0;background:#000">
+  <div id="calib-pt" style="position:absolute;display:none;transform:translate(-50%,-50%)">
+    <svg id="calib-svg" overflow="visible" style="pointer-events:none"></svg>
+  </div>
+  <p id="calib-counter" style="position:absolute;bottom:6%;left:0;right:0;text-align:center;font-size:.68rem;color:rgba(255,255,255,.2);letter-spacing:.1em;font-weight:700"></p>
+  <p id="calib-instr" style="position:absolute;top:10%;left:0;right:0;text-align:center;font-size:clamp(.85rem,3vw,1.1rem);font-weight:600;color:rgba(255,255,255,.65);padding:0 24px;line-height:1.5">
+    Mira el punto blanco y mantén<br>la mirada fija hasta que desaparezca
+  </p>
+</div>
+
+<!-- ── COMPUTING ──────────────────────────────────────────────────────── -->
+<div class="screen" id="s-computing">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:16px">
+    <div class="spinner"></div>
+    <p style="font-size:.85rem;color:var(--muted)">Calculando modelo…</p>
+  </div>
+</div>
+
+<!-- ── DONE ───────────────────────────────────────────────────────────── -->
+<div class="screen" id="s-done">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:16px;width:100%">
+    <div class="success-icon green" id="done-icon">
+      <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+        <polyline points="6,20 15,29 32,10" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <p style="font-size:1.2rem;font-weight:900" id="done-title">¡Calibración completada!</p>
+    <p style="font-size:.78rem;color:var(--muted);text-align:center;max-width:260px;line-height:1.6">
+      Comparte el resultado con el equipo del estudio.
+    </p>
+    <div class="json-box"><pre id="json-preview"></pre></div>
+    <p id="session-tag" style="font-family:'DM Mono',monospace;font-size:.65rem;color:var(--dimmed)"></p>
+    <button class="btn-main green" id="btn-share">Compartir resultado →</button>
+    <button class="btn-outline" id="btn-copy">Copiar JSON</button>
+  </div>
+</div>
+
+<!-- ── ERROR ──────────────────────────────────────────────────────────── -->
+<div class="screen" id="s-error">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:24px;text-align:center;max-width:300px">
+    <div class="error-icon">
+      <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <line x1="8" y1="8" x2="24" y2="24" stroke="#f87171" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="24" y1="8" x2="8" y2="24" stroke="#f87171" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <p id="err-msg" style="font-size:.85rem;color:rgba(255,255,255,.6);line-height:1.7"></p>
+    <button class="btn-retry" id="btn-retry">Repetir calibración</button>
+  </div>
+</div>
+
+<script type="module">
+import { FaceLandmarker, FilesetResolver }
+  from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/vision_bundle.mjs";
+
+// ── CÓDIGO DE ACCESO ──────────────────────────────────────────────────
+const ACCESS_CODE = "UCI2026";
+
+// ── CONFIGURACIÓN POR MODO ─────────────────────────────────────────────
+const MODE_CONFIG = {
+  mobile: {
+    label:       "Smartphone",
+    emoji:       "📱",
+    distanceCm:  25,
+    distHint:    "Mantén el móvil a ~25 cm de tu cara, en posición vertical y fijo.",
+    accentColor: "#7DD3A8",
+    chipBg:      "rgba(125,211,168,.15)",
+    chipColor:   "#7DD3A8",
+    // Márgenes idénticos a CalibrationScreen.tsx
+    marginH:     40 / 360,
+    marginV:     40 / 764,
+  },
+  tablet: {
+    label:       "Tablet",
+    emoji:       "📟",
+    distanceCm:  40,
+    distHint:    "Coloca la tablet en su soporte a ~40 cm de tu cara, en posición vertical.",
+    accentColor: "#60A5FA",
+    chipBg:      "rgba(96,165,250,.15)",
+    chipColor:   "#60A5FA",
+    // Márgenes ajustados para tablet (pantalla más grande)
+    marginH:     60 / 800,
+    marginV:     60 / 1200,
+  },
+};
+
+// ── Constantes de calibración ─────────────────────────────────────────
+const N_SAMPLES   = 4;
+const WARMUP_MS   = 500;
+const TRANS_MS    = 200;
+const DOT_R       = 9, RING_R = 28;
+const RING_C      = 2 * Math.PI * RING_R;
+const SVG_SZ      = (RING_R + 8) * 2;
+
+// ── Estado global ─────────────────────────────────────────────────────
+let fl         = null;
+let stream     = null;
+let lastVT     = -1;
+let samples    = [];
+let resultJSON = null;
+let timers     = [], ivs = [];
+let mode       = null;   // 'mobile' | 'tablet'
+let POINTS     = [];     // se genera al confirmar modo
+
+const $ = id => document.getElementById(id);
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  $(id).classList.add('active');
+}
+function err(msg) { $('err-msg').textContent = msg; show('s-error'); }
+function clearAll() {
+  timers.forEach(clearTimeout); ivs.forEach(clearInterval);
+  timers = []; ivs = [];
+}
+
+// ── Bloqueo de orientación (Chrome Android) ───────────────────────────
+try { await screen.orientation.lock("portrait"); } catch {}
+
+// ── GATE ──────────────────────────────────────────────────────────────
+$('gate-input').addEventListener('keydown', e => { if(e.key==='Enter') tryCode(); });
+$('gate-btn').addEventListener('click', tryCode);
+
+function tryCode() {
+  const v = $('gate-input').value.trim().toUpperCase();
+  if (v === ACCESS_CODE) {
+    $('gate-err').textContent = '';
+    detectDeviceAndShowMode();
+  } else {
+    $('gate-input').classList.add('err');
+    $('gate-err').textContent = 'Código incorrecto';
+    setTimeout(() => $('gate-input').classList.remove('err'), 1500);
+  }
+}
+
+// ── DETECCIÓN AUTOMÁTICA DE DISPOSITIVO ───────────────────────────────
+function detectDevice() {
+  const ua = navigator.userAgent.toLowerCase();
+  const w  = window.screen.width;
+  const h  = window.screen.height;
+  const shortSide = Math.min(w, h);
+
+  // Heurística: tablet si el lado corto > 600 px lógicos o UA contiene tablet/ipad
+  const isTablet = shortSide > 600
+    || /ipad/.test(ua)
+    || (/android/.test(ua) && !/mobile/.test(ua));
+
+  return isTablet ? 'tablet' : 'mobile';
+}
+
+function detectDeviceAndShowMode() {
+  const detected = detectDevice();
+  show('s-mode');
+
+  // Mostrar badge "Detectado" en la tarjeta detectada
+  $('badge-' + detected).style.display = 'inline';
+
+  // Hint de detección
+  const cfg = MODE_CONFIG[detected];
+  $('mode-auto-hint').textContent =
+    `Hemos detectado un ${cfg.label}. Confirma o cambia si es incorrecto.`;
+
+  // Pre-seleccionar la tarjeta detectada
+  selectMode(detected);
+}
+
+// ── SELECCIÓN DE MODO ─────────────────────────────────────────────────
+window.selectMode = function(m) {
+  mode = m;
+  // Reset tarjetas
+  $('card-mobile').className = 'mode-card';
+  $('card-tablet').className = 'mode-card';
+  $('check-mobile').style.display = 'none';
+  $('check-tablet').style.display = 'none';
+  // Activar tarjeta seleccionada
+  $('card-' + m).className = 'mode-card selected-' + m;
+  $('check-' + m).style.display = 'block';
+  // Actualizar botón
+  const btn = $('btn-mode-confirm');
+  btn.disabled = false;
+  const cfg = MODE_CONFIG[m];
+  btn.className = 'btn-main ' + (m === 'mobile' ? 'green' : 'blue');
+  btn.textContent = `Calibrar como ${cfg.label} →`;
+};
+
+// ── CONFIRMAR MODO ────────────────────────────────────────────────────
+window.confirmMode = function() {
+  if (!mode) return;
+  const cfg = MODE_CONFIG[mode];
+
+  // Generar puntos con los márgenes del modo seleccionado
+  const MH = cfg.marginH, MV = cfg.marginV;
+  POINTS = [
+    { label:"Centro",          fx:0.5,   fy:0.5,   durationMs:7000 },
+    { label:"Arriba centro",   fx:0.5,   fy:MV,    durationMs:5000 },
+    { label:"Abajo centro",    fx:0.5,   fy:1-MV,  durationMs:5000 },
+    { label:"Izquierda",       fx:MH,    fy:0.5,   durationMs:5000 },
+    { label:"Derecha",         fx:1-MH,  fy:0.5,   durationMs:5000 },
+    { label:"Esq. sup-izq",    fx:MH,    fy:MV,    durationMs:6000 },
+    { label:"Esq. sup-der",    fx:1-MH,  fy:MV,    durationMs:6000 },
+    { label:"Esq. inf-izq",    fx:MH,    fy:1-MV,  durationMs:6000 },
+    { label:"Esq. inf-der",    fx:1-MH,  fy:1-MV,  durationMs:6000 },
+  ];
+
+  // Actualizar pantalla de checking con info del modo
+  $('check-dist-hint').textContent = cfg.distHint;
+  const chip = $('mode-chip');
+  chip.style.background = cfg.chipBg;
+  chip.style.color       = cfg.chipColor;
+  chip.textContent       = cfg.emoji + '  ' + cfg.label + '  ·  ' + cfg.distanceCm + ' cm';
+
+  // Actualizar color del botón de start
+  $('btn-start').className = 'btn-main ' + (mode === 'mobile' ? 'green' : 'blue');
+
+  show('s-loading');
+  loadModel();
+};
+
+// ── CARGA MEDIAPIPE ───────────────────────────────────────────────────
+async function loadModel() {
+  try {
+    $('load-txt').textContent = 'Inicializando Vision…'; $('load-bar').style.width = '20%';
+    const vision = await FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.32/wasm"
+    );
+    $('load-bar').style.width = '55%'; $('load-txt').textContent = 'Descargando modelo (~5 MB)…';
+
+    fl = await FaceLandmarker.createFromOptions(vision, {
+      baseOptions: {
+        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        delegate: "GPU"
+      },
+      runningMode: "VIDEO",
+      outputFaceBlendshapes: true,
+      numFaces: 1
+    });
+
+    $('load-bar').style.width = '100%'; $('load-txt').textContent = '¡Listo!';
+    await delay(350);
+    markCheck('model');
+    startCamera();
+
+  } catch(e) {
+    err('No se pudo cargar el modelo. Comprueba la conexión y recarga la página.\n' + e.message);
+  }
+}
+
+// ── CÁMARA ────────────────────────────────────────────────────────────
+async function startCamera() {
+  show('s-check');
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video:{ facingMode:'user', width:{ideal:640}, height:{ideal:480} },
+      audio: false
+    });
+    $('video').srcObject = stream;
+    await $('video').play();
+    runSetupLoop();
+  } catch {
+    err('No se pudo acceder a la cámara. Permite el acceso en los ajustes del navegador y recarga.');
+  }
+}
+
+// ── SETUP LOOP ────────────────────────────────────────────────────────
+function runSetupLoop() {
+  let signalBuf = [], faceOk = false, signalOk = false;
+  const colorClass = mode === 'mobile' ? 'ok-green' : 'ok-blue';
+
+  function loop() {
+    if (!$('s-check').classList.contains('active')) return;
+    const v = $('video');
+    if (v.currentTime === lastVT) { requestAnimationFrame(loop); return; }
+    lastVT = v.currentTime;
+
+    const res = fl.detectForVideo(v, performance.now());
+    if (res.faceBlendshapes?.length) {
+      if (!faceOk) { faceOk = true; markCheck('face', colorClass); }
+      const sh = res.faceBlendshapes[0].categories;
+      const eyeX = (sh.find(s=>s.categoryName==="eyeLookOutLeft")?.score??0)
+                 - (sh.find(s=>s.categoryName==="eyeLookInLeft")?.score??0);
+      const eyeY = (sh.find(s=>s.categoryName==="eyeLookUpLeft")?.score??0)
+                 - (sh.find(s=>s.categoryName==="eyeLookDownLeft")?.score??0);
+      signalBuf.push(Math.abs(eyeX)+Math.abs(eyeY));
+      if (signalBuf.length > 30) signalBuf.shift();
+      const avg = signalBuf.reduce((a,b)=>a+b,0)/signalBuf.length;
+      if (!signalOk && avg > 0.04) {
+        signalOk = true; markCheck('signal', colorClass);
+        $('btn-start').disabled = false;
+        $('btn-start').textContent = 'Comenzar calibración';
+      }
+    } else {
+      faceOk = false;
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+function markCheck(key, colorClass = 'ok-green') {
+  const circle = $('chk-' + key);
+  circle.classList.add(colorClass);
+  const color = colorClass === 'ok-blue' ? '#60A5FA' : '#7DD3A8';
+  circle.innerHTML = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+    <polyline points="2,6 5,9 10,3" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`;
+  $('chk-' + key + '-lbl').classList.add('ok');
+}
+
+$('btn-start').addEventListener('click', () => {
+  clearAll(); samples = []; lastVT = -1;
+  show('s-calib');
+  $('calib-instr').style.opacity = '1';
+  setTimeout(() => {
+    $('calib-instr').style.opacity = '0';
+    runPoint(0);
+  }, 2000);
+});
+
+// ── PUNTO DE CALIBRACIÓN ──────────────────────────────────────────────
+function runPoint(idx) {
+  if (idx >= POINTS.length) { show('s-computing'); compute(); return; }
+
+  const pt = POINTS[idx];
+  const px = pt.fx * window.innerWidth;
+  const py = pt.fy * window.innerHeight;
+  const v  = $('video');
+
+  const ringColor = mode === 'mobile' ? '#FFFFFF' : '#bfdbfe';
+
+  const svg = $('calib-svg');
+  svg.setAttribute('width', SVG_SZ); svg.setAttribute('height', SVG_SZ);
+  svg.innerHTML = `
+    <circle cx="${SVG_SZ/2}" cy="${SVG_SZ/2}" r="${DOT_R}" id="dot-fill" fill="#888888" style="transition:fill .12s"/>
+    <circle cx="${SVG_SZ/2}" cy="${SVG_SZ/2}" r="${RING_R}" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="4"/>
+    <circle cx="${SVG_SZ/2}" cy="${SVG_SZ/2}" r="${RING_R}" fill="none" stroke="${ringColor}" stroke-width="4"
+      stroke-linecap="round" id="ring-arc"
+      stroke-dasharray="${RING_C}" stroke-dashoffset="${RING_C}"
+      transform="rotate(-90 ${SVG_SZ/2} ${SVG_SZ/2})"
+      style="transition:stroke-dashoffset .04s linear"/>`;
+
+  const el = $('calib-pt');
+  el.style.left = px + 'px'; el.style.top = py + 'px';
+  el.style.animation = 'ptpop .22s cubic-bezier(.34,1.56,.64,1) both';
+  el.style.display = 'block';
+  $('calib-counter').textContent = (idx+1) + ' / ' + POINTS.length;
+
+  const active = pt.durationMs - WARMUP_MS;
+  for (let i = 0; i < N_SAMPLES; i++) {
+    const t = WARMUP_MS + (active/(N_SAMPLES-1))*i;
+    timers.push(setTimeout(() => {
+      if (v.currentTime === lastVT) return;
+      lastVT = v.currentTime;
+      const res = fl.detectForVideo(v, performance.now());
+      if (!res.faceBlendshapes?.length) return;
+      const sh = res.faceBlendshapes[0].categories;
+      const eyeX = (sh.find(s=>s.categoryName==="eyeLookOutLeft")?.score??0)
+                 - (sh.find(s=>s.categoryName==="eyeLookInLeft")?.score??0);
+      const eyeY = (sh.find(s=>s.categoryName==="eyeLookUpLeft")?.score??0)
+                 - (sh.find(s=>s.categoryName==="eyeLookDownLeft")?.score??0);
+      samples.push({ px, py, eyeX, eyeY });
+    }, t));
+  }
+
+  timers.push(setTimeout(() => {
+    document.getElementById('dot-fill')?.setAttribute('fill','#FFFFFF');
+    const startTs = performance.now();
+    ivs.push(setInterval(() => {
+      const p = Math.min((performance.now()-startTs)/active, 1);
+      const arc = document.getElementById('ring-arc');
+      if (arc) arc.style.strokeDashoffset = (RING_C*(1-p)).toFixed(2);
+    }, 40));
+  }, WARMUP_MS));
+
+  timers.push(setTimeout(() => {
+    clearAll();
+    el.style.display = 'none';
+    setTimeout(() => runPoint(idx+1), TRANS_MS);
+  }, pt.durationMs));
+}
+
+// ── REGRESIÓN ─────────────────────────────────────────────────────────
+function linReg(xs, ys) {
+  const n = xs.length;
+  if (n < 4) return null;
+  const mx = xs.reduce((a,b)=>a+b,0)/n;
+  const my = ys.reduce((a,b)=>a+b,0)/n;
+  let num=0,den=0;
+  for(let i=0;i<n;i++){num+=(xs[i]-mx)*(ys[i]-my);den+=(xs[i]-mx)**2;}
+  if(Math.abs(den)<1e-10) return null;
+  return { alpha: my-(num/den)*mx, beta: num/den };
+}
+
+// ── COMPUTE ───────────────────────────────────────────────────────────
+function compute() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const regX = linReg(samples.map(d=>d.eyeX), samples.map(d=>d.px));
+  const regY = linReg(samples.map(d=>d.eyeY), samples.map(d=>d.py));
+
+  if (!regX||!regY) {
+    err('Datos insuficientes. Repite el proceso moviendo los ojos claramente hacia cada punto.'); return;
+  }
+  if (regX.beta >= 0) {
+    err('Señal horizontal incorrecta (betaX positivo). Asegúrate de que la cámara frontal está activa.'); return;
+  }
+  if (regY.beta >= 0) {
+    err('Señal vertical incorrecta (betaY positivo). Mueve los ojos con más claridad hacia los puntos extremos.'); return;
+  }
+  if (regY.alpha <= 0 || regY.alpha >= H) {
+    err(`Origen vertical fuera de pantalla (alphaY=${regY.alpha.toFixed(0)}). Repite mirando bien las esquinas.`); return;
+  }
+
+  const model = {
+    alphaX: +regX.alpha.toFixed(4), betaX: +regX.beta.toFixed(4),
+    alphaY: +regY.alpha.toFixed(4), betaY: +regY.beta.toFixed(4),
+  };
+
+  const sessionId = (mode === 'tablet' ? 'EXT-TAB-' : 'EXT-') + Date.now().toString(36).toUpperCase();
+
+  resultJSON = {
+    _instruccion: "Copia este bloque y pégalo en gazeProfiles.ts para grabarlo de fábrica",
+    _session:     sessionId,
+    _device:      (navigator.userAgent.match(/\(([^)]+)\)/)?.[1]??'unknown').substring(0,60),
+    profile:      mode,           // ← 'mobile' o 'tablet' según lo que eligió el colaborador
+    generatedAt:  new Date().toISOString(),
+    positions:    POINTS.length,
+    rounds:       N_SAMPLES,
+    totalPoints:  samples.length,
+    screen: {
+      widthPx:    Math.round(screen.width),
+      heightPx:   Math.round(screen.height),
+      pixelRatio: devicePixelRatio ?? 3,
+    },
+    model,
+    derivedSensitivities: {
+      sensitivityX: +(model.betaX / W).toFixed(4),
+      sensitivityY: +(-(model.betaY / H)).toFixed(4),
+      _nota: "Reemplaza los valores en GAZE_PROFILES['" + mode + "'].sensitivityX/Y"
+    }
+  };
+
+  stream?.getTracks().forEach(t=>t.stop());
+
+  // Actualizar done con color del modo
+  const cfg = MODE_CONFIG[mode];
+  $('done-icon').className = 'success-icon ' + (mode === 'mobile' ? 'green' : 'blue');
+  $('done-title').style.color = cfg.accentColor;
+  $('btn-share').className = 'btn-main ' + (mode === 'mobile' ? 'green' : 'blue');
+
+  $('json-preview').textContent = JSON.stringify(resultJSON,null,2).substring(0,500)+'…';
+  $('session-tag').textContent  = sessionId;
+  show('s-done');
+}
+
+// ── COMPARTIR / COPIAR ────────────────────────────────────────────────
+$('btn-share').addEventListener('click', async () => {
+  const text = JSON.stringify(resultJSON,null,2);
+  if (navigator.share) {
+    try { await navigator.share({ title:'Calibración — '+resultJSON._session, text }); return; }
+    catch{}
+  }
+  copyText(text);
+});
+$('btn-copy').addEventListener('click', () => copyText(JSON.stringify(resultJSON,null,2)));
+
+async function copyText(text) {
+  await navigator.clipboard.writeText(text);
+  $('btn-copy').textContent = '✓ Copiado';
+  $('btn-copy').classList.add('success');
+  setTimeout(()=>{ $('btn-copy').textContent='Copiar JSON'; $('btn-copy').classList.remove('success'); }, 2500);
+}
+
+$('btn-retry').addEventListener('click', () => {
+  clearAll(); samples = []; lastVT = -1;
+  stream?.getTracks().forEach(t=>t.stop());
+  startCamera();
+});
+
+const delay = ms => new Promise(r => setTimeout(r, ms));
+</script>
+
+<style>
+@keyframes ptpop {
+  0%  { transform:translate(-50%,-50%) scale(.5);  opacity:0 }
+  70% { transform:translate(-50%,-50%) scale(1.08);opacity:1 }
+  100%{ transform:translate(-50%,-50%) scale(1);   opacity:1 }
+}
+</style>
+</body>
+</html>
